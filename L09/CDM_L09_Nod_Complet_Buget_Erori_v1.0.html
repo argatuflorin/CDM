@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Florin-Ciprian Argatu">
+  <meta name="copyright" content="© 2026 Florin-Ciprian Argatu · UPB · FIE · DMAECS · CC BY-NC-ND 4.0">
+  <title>CDM · L09 · Nodul complet și bugetul de incertitudine</title>
+  <style>
+    :root { --v:#6d28d9; --v-tint:#f5f3ff; --v-line:#d8cbed; --muted:#3f3a48; --ok:#1f7a3d; --ok-bg:#e6f4ea; --warn:#8a5a00; --warn-bg:#fff4d6; --bad:#a3191f; --bad-bg:#fde8e8; --teal:#087f8c; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#fff; color:#000; font:16px/1.6 system-ui,"Segoe UI",Arial,sans-serif; }
+    main { max-width:1180px; margin:auto; padding:26px 22px 60px; }
+    h1 { font-size:clamp(28px,4vw,42px); line-height:1.15; margin:8px 0 6px; }
+    h2 { font-size:24px; margin:0 0 14px; }
+    h3 { font-size:18px; margin:18px 0 8px; }
+    p { margin:8px 0 12px; }
+    header { border-bottom:3px solid var(--v); padding-bottom:16px; }
+    .kicker { font-size:14px; font-weight:700; }
+    .lead { font-size:18px; max-width:820px; }
+    .author { font-size:14px; color:var(--muted); }
+    .variant { display:grid; grid-template-columns:auto auto auto 1fr; gap:12px; align-items:end; margin:18px 0; padding:16px; background:var(--v-tint); border:1px solid var(--v-line); border-radius:12px; }
+    .variant input { width:110px; }
+    .vcode { font-weight:700; }
+    .vdata { grid-column:1/-1; font-size:15px; }
+    label { display:block; font-size:14px; font-weight:650; }
+    input, select, textarea { display:block; width:100%; margin-top:4px; padding:9px; border:1px solid #9a93a6; border-radius:6px; font:inherit; background:#fff; color:#000; }
+    textarea { min-height:70px; }
+    button { font:600 14px system-ui,Arial,sans-serif; padding:10px 14px; background:var(--v-tint); border:1px solid var(--v); border-radius:7px; cursor:pointer; color:#000; }
+    button:hover { background:#ebe3ff; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
+    button[aria-pressed="true"], button[aria-selected="true"] { background:var(--v); color:#fff; }
+    .buttons { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 6px; }
+    .tabs button { border-radius:7px 7px 0 0; }
+    .tab { display:none; padding:18px 0; }
+    .tab.active { display:block; }
+    .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; }
+    .grid3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .panel { border:1px solid var(--v-line); border-radius:12px; padding:16px; background:#fff; min-width:0; }
+    .note { background:var(--v-tint); border-left:4px solid var(--v); padding:12px 14px; border-radius:0 8px 8px 0; }
+    .muted { color:var(--muted); font-size:14px; }
+    .exp { display:none; }
+    .exp.active { display:block; }
+    .verdict { padding:10px 12px; border-radius:8px; margin:8px 0; font-size:15px; }
+    .verdict.ok { background:var(--ok-bg); color:var(--ok); }
+    .verdict.warn { background:var(--warn-bg); color:var(--warn); }
+    .verdict.bad { background:var(--bad-bg); color:var(--bad); }
+    .fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .mono, pre, code { font-family:ui-monospace,Consolas,monospace; }
+    pre { background:#f7f6f9; border:1px solid var(--v-line); border-radius:8px; padding:12px; overflow:auto; font-size:13px; line-height:1.5; white-space:pre; }
+    .addr { display:flex; gap:8px; align-items:center; background:#f1f0f4; border:1px solid #c9c3d3; border-radius:22px; padding:6px 8px 6px 14px; }
+    .addr input { border:0; background:transparent; margin:0; padding:6px; }
+    .addr input:focus-visible { outline:2px solid var(--teal); }
+    .screen { border:1px solid var(--v-line); border-radius:8px; min-height:150px; padding:14px; background:#fff; margin-top:10px; }
+    .http { font-size:13px; }
+    table { border-collapse:collapse; width:100%; font-size:14px; }
+    th, td { border:1px solid #cfc7dc; padding:7px 8px; text-align:left; vertical-align:top; }
+    th { background:#f1ebfa; }
+    .scroll { overflow-x:auto; }
+    .check { font-weight:700; }
+    .check.ok { color:var(--ok); } .check.bad { color:var(--bad); }
+    .clients { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+    .client { border:1px solid var(--v-line); border-radius:8px; padding:8px 10px; font-size:14px; background:var(--v-tint); }
+    .client.refused { background:var(--bad-bg); color:var(--bad); border-color:#e7b3b5; }
+    .led { display:inline-block; width:16px; height:16px; border-radius:50%; background:#9ca3af; vertical-align:-3px; margin-right:6px; border:1px solid #555; }
+    .led.on { background:#f59e0b; box-shadow:0 0 10px #f59e0b; }
+    details { border:1px solid var(--v-line); border-radius:8px; padding:10px 14px; margin:10px 0; }
+    summary { cursor:pointer; font-weight:700; }
+    .formula { font:18px Cambria,Georgia,serif; padding:8px; background:#f7f6f9; border-radius:6px; overflow-x:auto; }
+    svg text { font-family:system-ui,Arial,sans-serif; }
+    footer { margin-top:30px; padding-top:14px; border-top:1px solid var(--v-line); font-size:13px; color:var(--muted); }
+    footer a { color:#000; }
+    @media (max-width:700px) { .grid2,.grid3,.fields { grid-template-columns:1fr; } .variant { grid-template-columns:1fr 1fr; } }
+    @media print { .noprint,.tabs,.variant .buttons { display:none !important; } .tab { display:none !important; } #tab-fisa { display:block !important; } main { max-width:none; padding:0; } body { font-size:12pt; } }
+    canvas { display:block; width:100%; height:260px; border:1px solid var(--v-line); border-radius:8px; background:#fff; }
+    input[type=range] { padding:0; }
+    .metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:12px 0; }
+    .metric { border:1px solid var(--v-line); border-radius:8px; padding:10px; } .metric small { display:block; font-size:13px; color:var(--muted); } .metric b { font-size:20px; }
+    @media (max-width:700px) { .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .hero { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:22px; align-items:center; }
+    .chain svg { width:100%; height:auto; display:block; }
+    .chain .blk { fill:#fff; stroke:var(--v); stroke-width:2; }
+    .chain .blk.hot { fill:var(--v-tint); }
+    .chain text { font-size:13px; }
+    .chain .t1 { font-weight:700; font-size:14px; }
+    .flow { stroke:var(--v); stroke-width:2.5; fill:none; stroke-dasharray:6 6; animation:flow 1.2s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset:-24; } }
+    @media (prefers-reduced-motion: reduce) { .flow { animation:none; } }
+    .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:14px; margin:6px 0; }
+    .legend i { display:inline-block; width:22px; height:4px; vertical-align:middle; margin-right:6px; border-radius:2px; }
+    .ctl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:end; }
+    .bigval { font-size:28px; font-weight:800; color:var(--v); }
+    .tag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:13px; font-weight:700; }
+    .tag.ok { background:var(--ok-bg); color:var(--ok); } .tag.bad { background:var(--bad-bg); color:var(--bad); }
+    canvas.tall { height:300px; } canvas.short { height:200px; }
+    @media (max-width:700px) { .hero,.ctl { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker">CDM · Concepția asistată de calculator a sistemelor distribuite de măsurare · Anul IV</div>
+    <h1>Nodul complet și bugetul de incertitudine</h1>
+    <p class="lead">Un nod real măsoară o tensiune printr-un divizor rezistiv, un ADS1115, o medie pe ESP32 și un mesaj JSON trimis în rețea. Fiecare etapă adaugă o eroare. Le puneți pe toate într-un buget după GUM, aflați care domină, alegeți cea mai ieftină schimbare care atinge cerința și verificați nodul cu multimetrul. Aplicație însoțitoare pentru Cap. VII – Optimizarea performanțelor și reducerea erorilor în SDM.</p>
+    <div class="author">Conf.dr.ing. Argatu Florin Ciprian · laboratorul L09 · versiunea <span id="verLabel"></span></div>
+  </header>
+
+  <section class="variant" aria-label="Varianta individuală">
+    <div><label for="nInput">N – numărul vostru (1…30)</label><input id="nInput" type="number" min="1" max="30" step="1" value="7"></div>
+    <div class="buttons noprint"><button id="btnApply">Aplică varianta N</button><button id="btnExample">Exemplul N = 7</button></div>
+    <div><div class="muted">Codul variantei</div><div class="vcode" id="vCode">—</div></div>
+    <p id="nStatus" role="status" class="muted"></p>
+    <div class="vdata" id="vData"></div>
+  </section>
+
+  <div class="tabs noprint" role="tablist">
+    <button role="tab" data-tab="start" aria-selected="true">1 · Începe aici</button>
+    <button role="tab" data-tab="banc" aria-selected="false">2 · Banc virtual</button>
+    <button role="tab" data-tab="cod" aria-selected="false">3 · Firmware</button>
+    <button role="tab" data-tab="fisa" aria-selected="false">4 · Fișa studentului</button>
+    <button role="tab" data-tab="breviar" aria-selected="false">5 · Breviar</button>
+  </div>
+
+  <section class="tab active" id="tab-start" role="tabpanel">
+    <h2>De la tensiunea reală la numărul din mesaj</h2>
+    <div class="panel chain">
+      <svg viewBox="0 0 960 250" role="img" aria-label="Lanțul nodului: sursa U, divizorul R1 R2, ADS1115, media pe ESP32, mesajul JSON către server sau broker; sub fiecare bloc, sursa de eroare">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker></defs>
+        <rect class="blk" x="10" y="40" width="120" height="80" rx="10"/><text class="t1" x="70" y="72" text-anchor="middle">Sursa U</text><text x="70" y="94" text-anchor="middle" id="svgU">— V</text>
+        <path class="flow" d="M130,80 H180" marker-end="url(#ar)"/>
+        <rect class="blk hot" x="184" y="40" width="150" height="80" rx="10"/><text class="t1" x="259" y="66" text-anchor="middle">Divizor R1 / R2</text><text x="259" y="88" text-anchor="middle" id="svgK">k = —</text><text x="259" y="106" text-anchor="middle">x = U·k</text>
+        <path class="flow" d="M334,80 H384" marker-end="url(#ar)"/>
+        <rect class="blk hot" x="388" y="40" width="160" height="80" rx="10"/><text class="t1" x="468" y="66" text-anchor="middle">ADS1115</text><text x="468" y="88" text-anchor="middle">±2,048 V · 128 SPS</text><text x="468" y="106" text-anchor="middle">16 biți, I2C (L08)</text>
+        <path class="flow" d="M548,80 H598" marker-end="url(#ar)"/>
+        <rect class="blk hot" x="602" y="40" width="140" height="80" rx="10"/><text class="t1" x="672" y="66" text-anchor="middle">ESP32</text><text x="672" y="88" text-anchor="middle">medie pe M</text><text x="672" y="106" text-anchor="middle">U = x̄ / k</text>
+        <path class="flow" d="M742,80 H792" marker-end="url(#ar)"/>
+        <rect class="blk" x="796" y="40" width="150" height="80" rx="10"/><text class="t1" x="871" y="66" text-anchor="middle">Mesaj JSON</text><text x="871" y="88" text-anchor="middle">{"U": 8.50}</text><text x="871" y="106" text-anchor="middle">HTTP (L03) / MQTT</text>
+        <g font-size="12" fill="#a3191f">
+          <text x="259" y="146" text-anchor="middle">toleranța R1, R2</text>
+          <text x="468" y="146" text-anchor="middle">câștig · offset · INL</text><text x="468" y="164" text-anchor="middle">cuantizare · zgomot · derivă</text>
+          <text x="672" y="146" text-anchor="middle">zgomot / √M</text>
+          <text x="871" y="146" text-anchor="middle">rotunjire la d zecimale</text>
+        </g>
+        <text x="480" y="210" text-anchor="middle" font-size="14" fill="#3f3a48">Fiecare sursă de eroare devine o incertitudine standard u<tspan baseline-shift="sub" font-size="10">i</tspan>; le combinați: u<tspan baseline-shift="sub" font-size="10">c</tspan> = √(Σ u<tspan baseline-shift="sub" font-size="10">i</tspan>²), U = 2·u<tspan baseline-shift="sub" font-size="10">c</tspan> (GUM).</text>
+      </svg>
+    </div>
+    <div class="grid3" style="margin-top:18px">
+      <div class="panel"><h3>Parcurs (120 min)</h3><p>15 min – lanțul și divizorul (Experiment 1)<br>30 min – bugetul de incertitudine (Experiment 2)<br>20 min – simularea nodului și Monte Carlo (Experiment 3)<br>40 min – pe placă: montaj, firmware, comparația cu multimetrul (Experiment 4)<br>15 min – fișa și concluziile</p></div>
+      <div class="panel"><h3>Ce trebuie să știți la final</h3><p>Să transformați o specificație de fișă tehnică („max ±0,15 %”) într-o incertitudine standard; să combinați contribuțiile; să găsiți contribuția dominantă; să spuneți de ce media pe M nu repară un divizor prost și de ce numărul de zecimale din mesaj contează.</p></div>
+      <div class="panel"><h3>Legătura cu cursul și proiectul</h3><p>Cap. VII din fișa CDM (optimizarea performanțelor și reducerea erorilor) și tema de proiect 10 – soluția generală. Folosește montajul din L08 (ADS1115) și transmisia din L03/L04. Bugetul îl prezentați la colocviu pentru nodul vostru.</p></div>
+    </div>
+    <div class="note" style="margin-top:16px">Surse: JCGM 100:2008 (GUM), acces liber la BIPM; fișa tehnică TI ADS111x, SBAS444E (decembrie 2024). Valorile ADS1115 folosite în aplicație sunt cele <b>maxime</b> garantate de fișă (câștig, offset) și cele <b>tipice</b> acolo unde fișa nu dă maxim (INL, zgomot) – vezi Breviarul.</div>
+  </section>
+
+  <section class="tab" id="tab-banc" role="tabpanel">
+    <div class="buttons noprint" role="group" aria-label="Experimente">
+      <button class="expbtn" data-exp="1" aria-pressed="true">Experiment 1 · Lanțul</button>
+      <button class="expbtn" data-exp="2" aria-pressed="false">Experiment 2 · Bugetul</button>
+      <button class="expbtn" data-exp="3" aria-pressed="false">Experiment 3 · Simulare și Monte Carlo</button>
+      <button class="expbtn" data-exp="4" aria-pressed="false">Experiment 4 · Validare cu multimetrul</button>
+    </div>
+
+    <div class="exp active" id="exp1">
+      <h2>Experiment 1 · Divizorul aduce U în domeniul ADS1115</h2>
+      <p>R2 = 10 kΩ. Alegeți R1 din seria E24 astfel încât x = U·k să ocupe cât mai mult din FSR, dar cu rezervă de cel puțin 10 % (x ≤ 0,9·FSR). Cu cât x e mai mic, cu atât un LSB „cântărește” mai mult raportat la U.</p>
+      <div class="grid2">
+        <div class="panel">
+          <div class="ctl">
+            <label>R1 (kΩ)<input id="inR1" inputmode="decimal"></label>
+            <label>FSR (PGA)<select id="selFsr1"></select></label>
+            <div class="buttons noprint" style="margin:0"><button id="btnR1Rec">R1 recomandat</button></div>
+          </div>
+          <div class="metrics">
+            <div class="metric"><small>k = R2/(R1+R2)</small><b id="m1k">—</b></div>
+            <div class="metric"><small>x la AIN0 (V)</small><b id="m1x">—</b></div>
+            <div class="metric"><small>din FSR</small><b id="m1p">—</b></div>
+            <div class="metric"><small>LSB raportat la U (µV)</small><b id="m1l">—</b></div>
+          </div>
+          <div id="v1" class="verdict"></div>
+          <div class="buttons noprint"><button id="btnNote1">Notează cazul în fișă</button></div>
+        </div>
+        <div class="panel"><canvas id="cv1" class="short" aria-label="Bara FSR cu poziția tensiunii x"></canvas><p class="muted">Bara gri = domeniul ±FSR (doar partea pozitivă); bara violet = x; linia roșie = 0,9·FSR.</p></div>
+      </div>
+    </div>
+
+    <div class="exp" id="exp2">
+      <h2>Experiment 2 · Bugetul de incertitudine (GUM)</h2>
+      <p>Toate contribuțiile sunt de tip B (din fișe tehnice), cu distribuție rectangulară: u = a/√3, unde a este semilățimea intervalului. Rotunjirea (cuantizare, zecimale) are lățimea întreagă egală cu pasul: u = pas/√12. Zgomotul este o abatere standard: se împarte la √M. Cerința variantei se referă la incertitudinea extinsă U (k = 2), raportată la valoarea măsurată.</p>
+      <div class="panel">
+        <div class="fields">
+          <label>Toleranța rezistoarelor<select id="selTol"><option value="0.05">±5 %</option><option value="0.01">±1 %</option><option value="0.001">±0,1 %</option></select></label>
+          <label>Media pe M eșantioane<select id="selM"><option>1</option><option>4</option><option>16</option><option>64</option><option>256</option></select></label>
+          <label>Zecimale în mesaj (V)<select id="selD"><option value="1">1 (0,1 V)</option><option value="2">2 (0,01 V)</option><option value="3">3 (0,001 V)</option></select></label>
+          <label>ΔT față de 25 °C<input id="inDT" inputmode="decimal"></label>
+          <label>Calibrare în 2 puncte cu multimetrul<select id="selCal"><option value="0">nu</option><option value="1">da</option></select></label>
+          <label>Multimetru: ±(a % din citire + b digiți), rezoluție<span style="display:flex;gap:6px"><input id="inDa" aria-label="a procente" inputmode="decimal"><input id="inDb" aria-label="b digiți" inputmode="decimal"><input id="inDres" aria-label="rezoluție în volți" inputmode="decimal"></span></label>
+        </div>
+        <p class="muted">Valorile multimetrului sunt de exemplu (0,5 % + 2 digiți, rezoluție 0,01 V). Înlocuiți-le cu cele din manualul aparatului vostru, pe domeniul folosit.</p>
+        <div class="buttons noprint"><button id="btnKit">Configurația din trusă (1 %, M = 16, 2 zecimale, fără calibrare)</button><button id="btnNote2">Notează cazul în fișă</button></div>
+        <div class="metrics">
+          <div class="metric"><small>u<sub>c</sub> (mV)</small><b id="m2uc">—</b></div>
+          <div class="metric"><small>U = 2·u<sub>c</sub> (mV)</small><b id="m2U">—</b></div>
+          <div class="metric"><small>U relativ (%)</small><b id="m2r">—</b></div>
+          <div class="metric"><small>cerința variantei</small><b id="m2req">—</b></div>
+        </div>
+        <div id="v2" class="verdict"></div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="panel"><h3>Diagrama Pareto a contribuțiilor</h3><canvas id="cv2" class="tall" aria-label="Contribuțiile la incertitudine ordonate descrescător"></canvas><p class="muted">Bara = u<sub>i</sub> în mV; procentul = ponderea u<sub>i</sub>²/u<sub>c</sub>² (cât din varianță aduce componenta).</p></div>
+        <div class="panel scroll"><h3>Tabelul bugetului</h3><table><thead><tr><th>Componenta</th><th>Semilățime a / origine</th><th>Divizor</th><th>u<sub>i</sub> (mV)</th><th>Pondere</th></tr></thead><tbody id="budRows"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="exp" id="exp3">
+      <h2>Experiment 3 · Simularea nodului și verificarea bugetului prin Monte Carlo</h2>
+      <p>O placă reală are erori sistematice fixe (rezistoarele ei, câștigul ADS1115-ului ei), extrase aici la întâmplare din intervalele din fișe. Peste ele vine zgomotul, de la un eșantion la altul. Urmăriți valoarea transmisă față de valoarea adevărată și banda ±U din buget. Monte Carlo „fabrică” 400 de plăci și numără câte cad în ±U.</p>
+      <div class="panel">
+        <div class="buttons noprint"><button id="btnPlay3">▶ Play</button><button id="btnPause3">⏸ Pause</button><button id="btnReset3">⟲ Reset</button><button id="btnBoard">Altă placă</button><button id="btnMC">Monte Carlo · 400 de plăci</button><button id="btnNote3">Notează cazul în fișă</button></div>
+        <div class="metrics">
+          <div class="metric"><small>eroarea acestei plăci (mV)</small><b id="m3e">—</b></div>
+          <div class="metric"><small>U din buget (mV)</small><b id="m3U">—</b></div>
+          <div class="metric"><small>plăci în ±U (Monte Carlo)</small><b id="m3mc">—</b></div>
+          <div class="metric"><small>mesaje trimise</small><b id="m3n">0</b></div>
+        </div>
+        <canvas id="cv3" class="tall" aria-label="Valorile transmise în timp, valoarea adevărată și banda plus minus U"></canvas>
+        <div class="legend"><span><i style="background:#087f8c"></i>valoarea adevărată U</span><span><i style="background:#6d28d9"></i>valori transmise</span><span><i style="background:#ddd6fe;height:10px"></i>banda ±U din buget</span></div>
+        <canvas id="cv3b" class="short" aria-label="Histograma erorilor celor 400 de plăci"></canvas>
+        <div id="v3" class="verdict"></div>
+      </div>
+    </div>
+
+    <div class="exp" id="exp4">
+      <h2>Experiment 4 · Pe placă: nodul față de multimetru</h2>
+      <p>Montați divizorul pe AIN0 al ADS1115 din L08 (ADDR la GND, adresa 0x48), alimentați-l de la sursa de laborator reglată la U-ul variantei, încărcați firmware-ul din fila 3 și citiți în paralel tensiunea sursei cu multimetrul. Două rezultate sunt <b>compatibile</b> dacă diferența lor nu depășește √(U<sub>nod</sub>² + U<sub>DMM</sub>²).</p>
+      <div class="panel">
+        <div class="fields">
+          <label>U citit cu multimetrul (V)<input id="inUdmm" inputmode="decimal"></label>
+          <label>U transmis de nod (V)<input id="inUnode" inputmode="decimal"></label>
+          <div class="buttons noprint" style="margin:0;align-self:end"><button id="btnSim4">Completează cu valori simulate</button></div>
+        </div>
+        <p class="muted">U<sub>nod</sub> se ia din bugetul curent (Experiment 2); U<sub>DMM</sub> = 2·(a % · citire + b · rezoluție)/√3, cu valorile multimetrului din Experiment 2.</p>
+        <div class="metrics">
+          <div class="metric"><small>|Δ| (mV)</small><b id="m4d">—</b></div>
+          <div class="metric"><small>U<sub>nod</sub> (mV)</small><b id="m4n">—</b></div>
+          <div class="metric"><small>U<sub>DMM</sub> (mV)</small><b id="m4m">—</b></div>
+          <div class="metric"><small>limita √(U<sub>nod</sub>²+U<sub>DMM</sub>²) (mV)</small><b id="m4l">—</b></div>
+        </div>
+        <canvas id="cv4" class="short" aria-label="Intervalele nodului și multimetrului"></canvas>
+        <div id="v4" class="verdict"></div>
+        <div class="buttons noprint"><button id="btnNote4">Notează cazul în fișă</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-cod" role="tabpanel">
+    <h2>Firmware pentru varianta voastră</h2>
+    <p>Codul folosește doar biblioteca Wire, ca în L08: pornește conversii single-shot pe AIN0 (±2,048 V, 128 SPS), face media pe M, împarte la k și scrie pe serial un JSON cu numărul de zecimale ales. Trimiterea prin HTTP o luați din L03/L04; în tema de vacanță același JSON pleacă prin MQTT.</p>
+    <p class="note"><b>Cod necompilat și netestat pe placă.</b> Registrul Config și formula LSB sunt din fișa TI SBAS444E; verificați pinii SDA/SCL ai plăcii voastre.</p>
+    <div class="buttons noprint"><button id="btnCopy">Copiază codul</button><button id="btnIno">Descarcă .ino</button><span id="copyStatus" class="muted" role="status"></span></div>
+    <pre id="sketch"></pre>
+  </section>
+
+  <section class="tab" id="tab-fisa" role="tabpanel">
+    <h2>Fișa studentului</h2>
+    <p class="muted">Cod fișă: <b id="fCode">—</b> · completați, apoi „Verifică fișa”. Datele rămân doar în acest browser. Zecimalele se pot scrie cu virgulă sau punct. Incertitudinile se trec în mV.</p>
+    <div class="fields" style="grid-template-columns:1fr 1fr">
+      <label>Nume și prenume<input id="fName" maxlength="80"></label>
+      <label>Grupa<input id="fGroup" maxlength="12" placeholder="141ID"></label>
+    </div>
+    <h3>1. Divizorul (Experiment 1)</h3>
+    <div class="fields">
+      <label>R1 ales (kΩ)<input id="fR1" inputmode="decimal"></label>
+      <label>k<input id="fK" inputmode="decimal"></label>
+      <label>x la AIN0 (V)<input id="fX" inputmode="decimal"></label>
+      <label>LSB raportat la U (µV)<input id="fLsbU" inputmode="decimal"></label>
+    </div>
+    <h3>2. Bugetul configurației din trusă (1 %, ±2,048 V, M = 16, 2 zecimale, fără calibrare, ΔT al variantei)</h3>
+    <div class="fields">
+      <label>u divizor (mV)<input id="fUdiv" inputmode="decimal"></label>
+      <label>u câștig ADS1115 (mV)<input id="fUgain" inputmode="decimal"></label>
+      <label>u derivă cu temperatura (mV)<input id="fUdrift" inputmode="decimal"></label>
+      <label>u offset (mV)<input id="fUoff" inputmode="decimal"></label>
+      <label>u INL (mV)<input id="fUinl" inputmode="decimal"></label>
+      <label>u cuantizare (mV)<input id="fUq" inputmode="decimal"></label>
+      <label>u zgomot după medie (mV)<input id="fUzg" inputmode="decimal"></label>
+      <label>u zecimale în mesaj (mV)<input id="fUtx" inputmode="decimal"></label>
+      <label>u<sub>c</sub> (mV)<input id="fUc" inputmode="decimal"></label>
+      <label>U = 2·u<sub>c</sub> (mV)<input id="fUe" inputmode="decimal"></label>
+      <label>U relativ (%)<input id="fRel" inputmode="decimal"></label>
+      <label>Componenta dominantă<select id="fDom"><option value="">—</option><option value="div">divizor</option><option value="gain">câștig ADS1115</option><option value="drift">derivă</option><option value="off">offset</option><option value="tx">zecimale în mesaj</option><option value="zg">zgomot</option></select></label>
+    </div>
+    <h3>3. Optimizarea (cea mai ieftină configurație care respectă cerința)</h3>
+    <div class="fields">
+      <label>Toleranța<select id="fT"><option value="">—</option><option value="0.05">±5 %</option><option value="0.01">±1 %</option><option value="0.001">±0,1 %</option></select></label>
+      <label>M<select id="fM"><option value="">—</option><option>1</option><option>4</option><option>16</option><option>64</option><option>256</option></select></label>
+      <label>Zecimale<select id="fD"><option value="">—</option><option>1</option><option>2</option><option>3</option></select></label>
+      <label>Calibrare<select id="fCal"><option value="">—</option><option value="0">nu</option><option value="1">da</option></select></label>
+      <label>U relativ obținut (%)<input id="fRel2" inputmode="decimal"></label>
+      <label>Justificare (costul schimbării)<input id="fWhy" maxlength="200"></label>
+    </div>
+    <h3>4. Validarea pe placă (Experiment 4)</h3>
+    <div class="fields">
+      <label>Multimetru: a (%)<input id="fDa" inputmode="decimal"></label>
+      <label>b (digiți)<input id="fDb" inputmode="decimal"></label>
+      <label>rezoluție (V)<input id="fDres" inputmode="decimal"></label>
+      <label>U multimetru (V)<input id="fUdmm" inputmode="decimal"></label>
+      <label>U nod (V)<input id="fUnode" inputmode="decimal"></label>
+      <label>|Δ| (mV)<input id="fDelta" inputmode="decimal"></label>
+      <label>Limita √(U<sub>nod</sub>²+U<sub>DMM</sub>²) (mV)<input id="fLim" inputmode="decimal"></label>
+      <label>Compatibile?<select id="fComp"><option value="">—</option><option value="1">da</option><option value="0">nu</option></select></label>
+    </div>
+    <h3>5. Concluzii (minimum trei propoziții)</h3>
+    <textarea id="fConc" aria-label="Concluzii"></textarea>
+    <h3>Cazuri notate din banc</h3>
+    <div class="scroll"><table><thead><tr><th>Ora</th><th>Experiment</th><th>Rezultat</th></tr></thead><tbody id="caseRows"></tbody></table></div>
+    <div class="buttons noprint">
+      <button id="btnCheckSheet">Verifică fișa</button><button onclick="window.print()">Tipărește / PDF</button>
+      <button id="btnExportCSV">Export CSV</button><button id="btnExportJSON">Export JSON</button>
+      <label class="noprint" style="display:inline-flex;align-items:center;gap:6px;font-weight:600"><span>Import JSON</span><input id="fileImport" type="file" accept="application/json,.json" style="width:auto"></label>
+    </div>
+    <div id="sheetStatus" role="status"></div>
+  </section>
+
+  <section class="tab" id="tab-breviar" role="tabpanel">
+    <h2>Breviar</h2>
+    <details open><summary>Incertitudinea standard și distribuția rectangulară (GUM 4.3.7)</summary>
+      <p>Când știm doar că o eroare se află între −a și +a (de exemplu o specificație „max ±0,15 %”) și nu avem motiv să preferăm o valoare, îi atribuim o distribuție rectangulară. Abaterea ei standard este a/√3. Aceasta este o evaluare de <b>tip B</b>. Evaluarea de <b>tip A</b> vine din măsurări repetate: abaterea standard experimentală s, iar pentru media a n valori s/√n.</p>
+      <div class="formula">u = a / √3 · rotunjire la pasul q: a = q/2 ⇒ u = q/√12 ≈ 0,29·q (GUM F.2.2.1)</div>
+    </details>
+    <details><summary>Incertitudinea combinată și extinsă (GUM 5.1.2, 6.2, 6.3)</summary>
+      <p>Pentru contribuții independente, raportate toate la mărimea de ieșire U, varianțele se adună: u<sub>c</sub>² = Σ u<sub>i</sub>². Incertitudinea extinsă este U = k·u<sub>c</sub>; cu k = 2 intervalul acoperă aproximativ 95 % din valorile plauzibile. Contribuțiile mici contează foarte puțin: o componentă de 3 ori mai mică decât cea dominantă adaugă sub 6 % la u<sub>c</sub>.</p>
+      <div class="formula">u<sub>c</sub> = √(u<sub>div</sub>² + u<sub>câștig</sub>² + u<sub>derivă</sub>² + u<sub>offset</sub>² + u<sub>INL</sub>² + u<sub>q</sub>² + u<sub>zgomot</sub>² + u<sub>mesaj</sub>²) · U = 2·u<sub>c</sub></div>
+    </details>
+    <details><summary>Divizorul rezistiv</summary>
+      <p>k = R2/(R1+R2). Coeficienții de sensibilitate relativi sunt −(1−k) pentru R1 și +(1−k) pentru R2. Cu ambele rezistoare de toleranță t (rectangular, independente), propagarea dă:</p>
+      <div class="formula">u(k)/k = (1−k)·√2·t/√3 · u<sub>div</sub> = U·(1−k)·√2·t/√3</div>
+      <p>Deducție din legea de propagare GUM 5.1.2, nu formulă din fișe. Observație: cu cât k e mai mic (U mare), cu atât (1−k) se apropie de 1 și divizorul contează mai mult. Impedanța de intrare a ADS1115 încarcă ușor divizorul; cu R de zeci de kΩ efectul e mic, dar există (vezi fișa TI, caracteristicile de intrare).</p>
+    </details>
+    <details><summary>ADS1115 – valorile folosite (TI SBAS444E, VDD = 3,3 V)</summary>
+      <div class="scroll"><table><thead><tr><th>Parametru</th><th>Valoare din fișă</th><th>Cum intră în buget</th></tr></thead><tbody>
+        <tr><td>Eroare de câștig</td><td>0,01 % tipic, 0,15 % maxim (FSR ±2,048 V, 25 °C)</td><td>a = 0,15 % din U, rectangular</td></tr>
+        <tr><td>Derivă a câștigului</td><td>5 ppm/°C tipic, 40 ppm/°C maxim</td><td>a = 40 ppm/°C · ΔT · U</td></tr>
+        <tr><td>Offset, intrare simplă</td><td>±3 LSB</td><td>a = 3 LSB, raportat la U prin /k</td></tr>
+        <tr><td>INL</td><td>1 LSB tipic (fără maxim în fișă)</td><td>a = 1 LSB, /k</td></tr>
+        <tr><td>Zgomot raportat la intrare</td><td>62,5 µV RMS la ±2,048 V și 125 µV RMS la ±4,096 V (8…860 SPS)</td><td>σ = 1 LSB, apoi /√M și /k</td></tr>
+        <tr><td>LSB</td><td>FSR/2<sup>15</sup> = 62,5 µV la ±2,048 V</td><td>cuantizare: LSB/√12, /k</td></tr>
+      </tbody></table></div>
+      <p class="muted">Pentru celelalte domenii PGA aplicația presupune tot zgomot ≈ 1 LSB și aceeași eroare de câștig; în fișă am verificat doar ±2,048 V și ±4,096 V.</p>
+    </details>
+    <details><summary>Media pe M eșantioane: ce repară și ce nu</summary>
+      <p>Media reduce doar partea aleatoare: σ → σ/√M (C06). Erorile sistematice ale plăcii (rezistoare, câștig, offset) sunt aceleași la fiecare eșantion, deci media nu le atinge. De aceea, după un punct, a crește M nu mai schimbă nimic în buget.</p>
+    </details>
+    <details><summary>Zecimalele din mesaj sunt tot o cuantizare</summary>
+      <p>Dacă nodul trimite U cu d zecimale, pasul este 10<sup>−d</sup> V și contribuția este 10<sup>−d</sup>/√12. Cu 1 zecimală (pas 0,1 V) contribuția este 28,9 mV, adică mai mare decât tot restul nodului bun. Un ADC de 16 biți urmat de „{"U": 8.5}” e un nod de 1 zecimală.</p>
+    </details>
+    <details><summary>Calibrarea în două puncte</summary>
+      <p>Cu un etalon (aici multimetrul) se măsoară două tensiuni cunoscute și se corectează câștigul și offsetul întregului lanț. Erorile divizorului, câștigului și offsetului dispar din buget, dar intră incertitudinea etalonului. Calibrarea are sens doar dacă etalonul e mai bun decât ce înlocuiește. Deriva cu temperatura după calibrare, INL, zgomotul și zecimalele rămân.</p>
+    </details>
+    <details><summary>Compatibilitatea a două rezultate</summary>
+      <div class="formula">|U<sub>nod</sub> − U<sub>DMM</sub>| ≤ √(U<sub>nod</sub>² + U<sub>DMM</sub>²) ⇒ compatibile</div>
+      <p>Criteriu pentru rezultate independente, fiecare cu incertitudinea extinsă (k = 2). Dacă nu sunt compatibile, căutați întâi o eroare grosolană (R1 citit greșit, k greșit în cod, FSR diferit), apoi o contribuție uitată în buget.</p>
+    </details>
+    <details><summary>Spre colocviu</summary>
+      <p>La susținerea proiectului prezentați bugetul nodului vostru (tabel + Pareto), contribuția dominantă și ce ați schimbat ca să o reduceți. Transmisia obligatorie este MQTT (cursul C07 și tema de vacanță, pe placă sau în Wokwi).</p>
+    </details>
+  </section>
+
+  <footer>Conf.dr.ing. Argatu Florin Ciprian · CDM · 2026–2027 · L09 v<span id="verFoot"></span> · Aplicația rulează local și nu transmite note. · <a href="../index.html">Laboratorul virtual CDM</a></footer>
+</main>
+<script>
+'use strict';
+const VERSION = '1.0';
+const CODE = 'CDM-L09';
+const N_MIN = 1, N_MAX = 30, N_EXEMPLU = 7;
+const E24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+const FSR = [6.144, 4.096, 2.048, 1.024, 0.512, 0.256];
+const FSR_KIT = 2, R2K = 10, DR = 128;
+const GAIN_ERR = 0.0015, GAIN_DRIFT = 40e-6, OFF_LSB = 3, INL_LSB = 1, NOISE_LSB = 1;
+const S3 = Math.sqrt(3), S12 = Math.sqrt(12);
+const NAMES = { div: 'Divizor R1/R2', gain: 'Câștig ADS1115', drift: 'Derivă cu temperatura', off: 'Offset ADS1115', inl: 'INL ADS1115', q: 'Cuantizare ADS1115', zg: 'Zgomot după medie', tx: 'Zecimale în mesaj', cal: 'Calibrare (multimetru)' };
+const COL = { v: '#6d28d9', vl: '#c4b5fd', vb: '#ddd6fe', t: '#087f8c', r: '#a3191f', ax: '#3f3a48', grid: '#ece8f3', g: '#cbd5e1' };
+
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '—';
+const num = (s) => { const v = parseFloat(String(s).trim().replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
+function esc(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function status(id, msg, kind) { const el = $(id); el.className = kind ? 'verdict ' + kind : ''; el.innerHTML = msg; }
+function validN(n) { return Number.isInteger(n) && n >= N_MIN && n <= N_MAX; }
+
+// ---------- modelul ----------
+function r1Rec(U, fsr) {
+  const need = R2K * (U / (0.9 * fsr) - 1);
+  for (const dec of [1, 10, 100]) for (const e of E24) if (e * dec >= need - 1e-9) return Math.round(e * dec * 1000) / 1000;
+  return NaN;
+}
+function variant(N) {
+  const U = 3 + ((7 * N) % 19) * 0.5, req = [0.5, 0.3, 0.4, 0.3][N % 4], dT = 5 + (N % 4) * 5;
+  return { N, U, req, dT, R1: r1Rec(U, FSR[FSR_KIT]), vcode: CODE + '-N' + String(N).padStart(2, '0') + '-v' + VERSION };
+}
+// p: {U, R1, t, fsrI, M, d, dT, cal, da, db, dres}
+function budget(p) {
+  const k = R2K / (p.R1 + R2K), x = p.U * k, fsr = FSR[p.fsrI], lsb = fsr / 32768, it = {}, src = {};
+  if (!p.cal) {
+    it.div = p.U * (1 - k) * Math.SQRT2 * p.t / S3; src.div = ['t = ±' + fmt(p.t * 100, p.t < 0.01 ? 1 : 0) + ' % pe R1 și R2 · (1−k)·√2', '√3'];
+    it.gain = p.U * GAIN_ERR / S3; src.gain = ['0,15 % · U (max., TI)', '√3'];
+    it.off = OFF_LSB * lsb / S3 / k; src.off = ['3 LSB (TI) · /k', '√3'];
+  } else {
+    it.cal = (p.da / 100 * p.U + p.db * p.dres) / S3; src.cal = ['a % · U + b · rezoluție', '√3'];
+  }
+  it.drift = p.U * GAIN_DRIFT * p.dT / S3; src.drift = ['40 ppm/°C · ' + fmt(p.dT, 0) + ' °C · U', '√3'];
+  it.inl = INL_LSB * lsb / S3 / k; src.inl = ['1 LSB (tipic, TI) · /k', '√3'];
+  it.q = lsb / S12 / k; src.q = ['pas = 1 LSB · /k', '√12'];
+  it.zg = NOISE_LSB * lsb / Math.sqrt(p.M) / k; src.zg = ['σ = 1 LSB, M = ' + p.M + ' · /k', '√M'];
+  it.tx = Math.pow(10, -p.d) / S12; src.tx = ['pas = ' + fmt(Math.pow(10, -p.d), p.d) + ' V', '√12'];
+  let s = 0; Object.values(it).forEach((v) => { s += v * v; });
+  const uc = Math.sqrt(s);
+  return { k, x, lsb, fsr, sat: x > fsr, it, src, uc, Ue: 2 * uc, rel: 200 * uc / p.U };
+}
+let V = null;
+const P = { U: 8.5, R1: 39, t: 0.01, fsrI: FSR_KIT, M: 16, d: 2, dT: 20, cal: 0, da: 0.5, db: 2, dres: 0.01 };
+function kitParams(R1) { return { U: V.U, R1: R1, t: 0.01, fsrI: FSR_KIT, M: 16, d: 2, dT: V.dT, cal: 0, da: P.da, db: P.db, dres: P.dres }; }
+
+// ---------- desen ----------
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.font = '12px system-ui,Arial,sans-serif'; return { g, w, h };
+}
+function visible(c) { return !!c.offsetParent; }
+
+// Experiment 1
+function readP1() { P.R1 = num($('inR1').value); P.fsrI = Number($('selFsr1').value); }
+function updE1() {
+  readP1();
+  if (!(P.R1 > 0)) { status('v1', 'Introduceți R1 în kΩ (de exemplu 39).', 'bad'); return; }
+  const b = budget(P), pct = b.x / b.fsr * 100;
+  $('m1k').textContent = fmt(b.k, 5); $('m1x').textContent = fmt(b.x, 4); $('m1p').textContent = fmt(pct, 1) + ' %'; $('m1l').textContent = fmt(b.lsb / b.k * 1e6, 1);
+  $('svgK').textContent = 'k = ' + fmt(b.k, 4);
+  if (b.sat) status('v1', 'x = ' + fmt(b.x, 3) + ' V depășește FSR = ' + fmt(b.fsr, 3) + ' V: ADS1115 saturează (cod 7FFFh). Măriți R1 sau FSR.', 'bad');
+  else if (pct > 90) status('v1', 'x este peste 0,9·FSR: nu mai aveți rezervă pentru o sursă care urcă puțin. Măriți R1 cu o treaptă E24.', 'warn');
+  else if (pct < 45) status('v1', 'x folosește sub jumătate din FSR: pierdeți rezoluție. Alegeți un FSR mai mic sau un R1 mai mic.', 'warn');
+  else status('v1', 'Bine: x = ' + fmt(b.x, 3) + ' V folosește ' + fmt(pct, 0) + ' % din FSR, cu rezervă.', 'ok');
+  drawE1(b);
+  updE2();
+}
+function drawE1(b) {
+  const c = $('cv1'); if (!visible(c)) return;
+  const { g, w, h } = setupCanvas(c), L = 50, R = 20, y = h / 2 - 18, bh = 36, W = w - L - R, max = b.fsr * 1.1, X = (v) => L + W * Math.min(v, max) / max;
+  g.fillStyle = '#eef0f4'; g.fillRect(L, y, X(b.fsr) - L, bh);
+  g.fillStyle = b.sat ? COL.r : COL.v; g.fillRect(L, y + 6, X(b.x) - L, bh - 12);
+  g.strokeStyle = COL.r; g.lineWidth = 2; g.beginPath(); g.moveTo(X(0.9 * b.fsr), y - 10); g.lineTo(X(0.9 * b.fsr), y + bh + 10); g.stroke();
+  g.fillStyle = COL.ax; g.textAlign = 'center';
+  g.fillText('0', L, y + bh + 22); g.fillText('FSR = ' + fmt(b.fsr, 3) + ' V', X(b.fsr), y + bh + 22); g.fillText('0,9·FSR', X(0.9 * b.fsr), y - 14);
+  g.fillStyle = COL.v; g.fillText('x = ' + fmt(b.x, 3) + ' V', Math.min(X(b.x), w - 60), y + bh + 40);
+}
+
+// Experiment 2
+function readP2() {
+  P.t = Number($('selTol').value); P.M = Number($('selM').value); P.d = Number($('selD').value); P.dT = num($('inDT').value);
+  P.cal = Number($('selCal').value); P.da = num($('inDa').value); P.db = num($('inDb').value); P.dres = num($('inDres').value);
+}
+let B = null;
+function updE2() {
+  readP2();
+  if (!(P.R1 > 0) || !Number.isFinite(P.dT) || !(P.da >= 0) || !(P.db >= 0) || !(P.dres > 0)) { status('v2', 'Completați toate câmpurile cu valori numerice valide.', 'bad'); return; }
+  B = budget(P);
+  const keys = Object.keys(B.it).sort((a, b) => B.it[b] - B.it[a]), tot = B.uc * B.uc;
+  $('budRows').innerHTML = keys.map((k) => '<tr><td>' + NAMES[k] + '</td><td>' + esc(B.src[k][0]) + '</td><td>' + B.src[k][1] + '</td><td>' + fmt(B.it[k] * 1000, 3) + '</td><td>' + fmt(100 * B.it[k] * B.it[k] / tot, 1) + ' %</td></tr>').join('') +
+    '<tr><th colspan="3">u<sub>c</sub> = √(Σu<sub>i</sub>²)</th><th>' + fmt(B.uc * 1000, 3) + '</th><th>100 %</th></tr>';
+  $('m2uc').textContent = fmt(B.uc * 1000, 2); $('m2U').textContent = fmt(B.Ue * 1000, 1); $('m2r').textContent = fmt(B.rel, 3) + ' %'; $('m2req').textContent = '≤ ' + fmt(V.req, 1) + ' %';
+  const dom = keys[0];
+  if (B.sat) status('v2', 'Divizorul saturează ADS1115 (Experiment 1): bugetul nu are sens până nu corectați R1.', 'bad');
+  else if (B.rel <= V.req) status('v2', '<b>Cerința este îndeplinită</b>: U = ' + fmt(B.rel, 3) + ' % ≤ ' + fmt(V.req, 1) + ' %. Componenta dominantă: ' + NAMES[dom] + ' (' + fmt(100 * B.it[dom] * B.it[dom] / tot, 0) + ' % din varianță). Este și cea mai ieftină soluție?', 'ok');
+  else status('v2', '<b>Cerința nu este îndeplinită</b>: U = ' + fmt(B.rel, 3) + ' % > ' + fmt(V.req, 1) + ' %. Atacați întâi componenta dominantă: ' + NAMES[dom] + ' (' + fmt(100 * B.it[dom] * B.it[dom] / tot, 0) + ' % din varianță).', 'warn');
+  drawE2(keys);
+  $('m3U').textContent = fmt(B.Ue * 1000, 1);
+  updE4(); $('sketch').textContent = sketch();
+}
+function drawE2(keys) {
+  const c = $('cv2'); if (!visible(c) || !B) return;
+  const { g, w, h } = setupCanvas(c), L = 150, R = 10, T = 14, rowH = Math.min(30, (h - T - 10) / keys.length), max = B.it[keys[0]] * 1000, tot = B.uc * B.uc;
+  keys.forEach((k, i) => {
+    const y = T + i * rowH, v = B.it[k] * 1000, bw = (w - L - R) * v / max;
+    g.fillStyle = i === 0 ? COL.v : COL.vl; g.fillRect(L, y + 4, Math.max(1, bw), rowH - 8);
+    g.fillStyle = COL.ax; g.textAlign = 'right'; g.fillText(NAMES[k], L - 8, y + rowH / 2 + 4);
+    const lab = fmt(v, v < 1 ? 3 : 2) + ' mV · ' + fmt(100 * B.it[k] * B.it[k] / tot, 1) + ' %', tw = g.measureText(lab).width;
+    if (L + bw + 6 + tw > w - 4) { g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(lab, L + bw - 6, y + rowH / 2 + 4); }
+    else { g.textAlign = 'left'; g.fillText(lab, L + Math.max(1, bw) + 6, y + rowH / 2 + 4); }
+  });
+}
+
+// Experiment 3 – simulare
+let rnd = mulberry(12345);
+function mulberry(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const uni = (a) => (2 * rnd() - 1) * a;
+function gauss() { let u = 0, v = 0; while (u === 0) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function makeBoard() {
+  const t = P.t, R1 = P.R1 * (1 + uni(t)), R2 = R2K * (1 + uni(t));
+  return { kTrue: R2 / (R1 + R2), g: uni(GAIN_ERR), dr: uni(GAIN_DRIFT * P.dT), off: uni(OFF_LSB), inl: uni(INL_LSB), calE: uni(P.da / 100 * P.U + P.db * P.dres) };
+}
+function message(bd) {
+  const b = budget(P), lsb = b.lsb, kNom = b.k;
+  let sum = 0;
+  for (let i = 0; i < P.M; i++) {
+    const xin = P.U * bd.kTrue * (1 + bd.g + bd.dr) + (bd.off + bd.inl + NOISE_LSB * gauss()) * lsb;
+    sum += Math.max(-32768, Math.min(32767, Math.round(xin / lsb)));
+  }
+  const xm = (sum / P.M) * lsb;
+  // fără calibrare: firmware-ul împarte la k nominal; cu calibrare: câștigul și offsetul plăcii sunt identificate cu etalonul, care aduce propria eroare
+  const U = P.cal ? (xm - bd.off * lsb) / (bd.kTrue * (1 + bd.g)) + bd.calE : xm / kNom;
+  const step = Math.pow(10, -P.d);
+  return Math.round(U / step) * step;
+}
+let board = null, msgs = [], play3 = false, lastT = 0, mcErr = null;
+function resetSim() { msgs = []; $('m3n').textContent = '0'; drawE3(); }
+function newBoard() { board = makeBoard(); const e = message(board) - P.U; resetSim(); $('m3e').textContent = fmt(e * 1000, 1); }
+function stepSim() {
+  if (!board) newBoard();
+  msgs.push(message(board)); if (msgs.length > 120) msgs.shift();
+  $('m3n').textContent = String(Number($('m3n').textContent) + 1);
+  const mean = msgs.reduce((a, b) => a + b, 0) / msgs.length; $('m3e').textContent = fmt((mean - P.U) * 1000, 1);
+  drawE3();
+}
+function runMC() {
+  if (!B) return;
+  const n = 400, errs = [];
+  for (let i = 0; i < n; i++) errs.push(message(makeBoard()) - P.U);
+  mcErr = errs;
+  const inside = errs.filter((e) => Math.abs(e) <= B.Ue).length, pct = 100 * inside / n;
+  $('m3mc').textContent = fmt(pct, 1) + ' %';
+  status('v3', 'Din ' + n + ' plăci simulate, <b>' + inside + ' (' + fmt(pct, 1) + ' %)</b> au eroarea în ±U = ±' + fmt(B.Ue * 1000, 1) + ' mV. ' +
+    (pct >= 93 ? 'Bugetul acoperă ce se întâmplă în realitate (ținta k = 2 ≈ 95 %; peste 95 % e normal când domină distribuții rectangulare).' : 'Mai puțin decât ~95 %: verificați dacă o contribuție mare lipsește din buget.'), pct >= 93 ? 'ok' : 'warn');
+  drawMC();
+}
+function drawE3() {
+  const c = $('cv3'); if (!visible(c) || !B) return;
+  const { g, w, h } = setupCanvas(c), L = 64, R = 14, T = 16, Bm = 26, span = Math.max(B.Ue * 2.2, Math.pow(10, -P.d) * 1.5);
+  const Y = (v) => T + (h - T - Bm) * (1 - (v - (P.U - span)) / (2 * span)), X = (i) => L + (w - L - R) * i / 119;
+  g.fillStyle = COL.vb; g.fillRect(L, Y(P.U + B.Ue), w - L - R, Y(P.U - B.Ue) - Y(P.U + B.Ue));
+  g.strokeStyle = COL.t; g.lineWidth = 2; g.beginPath(); g.moveTo(L, Y(P.U)); g.lineTo(w - R, Y(P.U)); g.stroke();
+  g.fillStyle = COL.ax; g.textAlign = 'right';
+  [P.U - span, P.U - B.Ue, P.U, P.U + B.Ue, P.U + span].forEach((v) => g.fillText(fmt(v, 3), L - 6, Y(v) + 4));
+  g.textAlign = 'left'; g.fillText('mesajul nr. (ultimele 120)', L, h - 6);
+  g.fillStyle = COL.v; msgs.forEach((m, i) => { const y = Math.max(T, Math.min(h - Bm, Y(m))); g.beginPath(); g.arc(X(i), y, 3, 0, 2 * Math.PI); g.fill(); });
+}
+function drawMC() {
+  const c = $('cv3b'); if (!visible(c) || !mcErr || !B) return;
+  const { g, w, h } = setupCanvas(c), L = 40, R = 14, T = 14, Bm = 28, lim = B.Ue * 2, nb = 41, bins = new Array(nb).fill(0);
+  mcErr.forEach((e) => { const i = Math.round((e / lim + 1) * (nb - 1) / 2); if (i >= 0 && i < nb) bins[i]++; });
+  const mx = Math.max(...bins, 1), bw = (w - L - R) / nb, X = (e) => L + (w - L - R) * (e / lim + 1) / 2;
+  g.fillStyle = COL.vb; g.fillRect(X(-B.Ue), T, X(B.Ue) - X(-B.Ue), h - T - Bm);
+  bins.forEach((n, i) => { const bh = (h - T - Bm) * n / mx; g.fillStyle = COL.v; g.fillRect(L + i * bw + 1, h - Bm - bh, bw - 2, bh); });
+  g.fillStyle = COL.ax; g.textAlign = 'center';
+  [-lim, -B.Ue, 0, B.Ue, lim].forEach((e) => g.fillText(fmt(e * 1000, 1), X(e), h - 10));
+  g.textAlign = 'left'; g.fillText('eroarea plăcii (mV) · banda = ±U', L, T - 2);
+}
+function loop(ts) {
+  if (play3 && ts - lastT > 180) { lastT = ts; stepSim(); }
+  requestAnimationFrame(loop);
+}
+
+// Experiment 4
+function updE4() {
+  if (!B) return;
+  const ud = num($('inUdmm').value), un = num($('inUnode').value);
+  if (!Number.isFinite(ud) || !Number.isFinite(un)) { ['m4d', 'm4n', 'm4m', 'm4l'].forEach((k) => { $(k).textContent = '—'; }); status('v4', 'Introduceți cele două citiri (sau „Completează cu valori simulate”).', ''); return; }
+  const Ud = 2 * (P.da / 100 * Math.abs(ud) + P.db * P.dres) / S3, Un = B.Ue, d = Math.abs(ud - un), lim = Math.hypot(Ud, Un);
+  $('m4d').textContent = fmt(d * 1000, 1); $('m4n').textContent = fmt(Un * 1000, 1); $('m4m').textContent = fmt(Ud * 1000, 1); $('m4l').textContent = fmt(lim * 1000, 1);
+  if (d <= lim) status('v4', '<b>Compatibile</b>: |Δ| = ' + fmt(d * 1000, 1) + ' mV ≤ ' + fmt(lim * 1000, 1) + ' mV.', 'ok');
+  else status('v4', '<b>Necompatibile</b>: |Δ| = ' + fmt(d * 1000, 1) + ' mV > ' + fmt(lim * 1000, 1) + ' mV. Căutați întâi o greșeală (R1 real, k din cod, FSR), apoi o contribuție uitată.', 'bad');
+  drawE4(ud, Ud, un, Un);
+}
+function drawE4(ud, Ud, un, Un) {
+  const c = $('cv4'); if (!visible(c)) return;
+  const { g, w, h } = setupCanvas(c), lo = Math.min(ud - Ud, un - Un), hi = Math.max(ud + Ud, un + Un), pad = (hi - lo) * 0.15 + 1e-6, L = 120, R = 20, X = (v) => L + (w - L - R) * (v - lo + pad) / (hi - lo + 2 * pad);
+  [[ud, Ud, 'multimetru', COL.t, 60], [un, Un, 'nod', COL.v, 120]].forEach(([v, u, name, col, y]) => {
+    g.strokeStyle = col; g.lineWidth = 6; g.beginPath(); g.moveTo(X(v - u), y); g.lineTo(X(v + u), y); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.arc(X(v), y, 7, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = COL.ax; g.textAlign = 'right'; g.fillText(name, L - 10, y + 4); g.textAlign = 'center'; g.fillText(fmt(v, 3) + ' ± ' + fmt(u * 1000, 1) + ' mV', X(v), y - 14);
+  });
+}
+function sim4() {
+  if (!B) return;
+  const bd = makeBoard(), un = message(bd), res = P.dres, ud = Math.round((P.U + uni(P.da / 200 * P.U + res)) / res) * res;
+  $('inUdmm').value = fmt(ud, Math.max(0, -Math.round(Math.log10(res)))); $('inUnode').value = fmt(un, P.d); updE4();
+}
+
+// ---------- firmware ----------
+function sketch() {
+  if (!V || !(P.R1 > 0)) return '';
+  const k = R2K / (P.R1 + R2K), fsr = FSR[P.fsrI], cfg = (1 << 15) | (4 << 12) | (P.fsrI << 9) | (1 << 8) | (4 << 5) | 0x03;
+  return [
+    '// ' + V.vcode + ' – nodul complet: divizor + ADS1115 (AIN0) + medie + JSON',
+    '// Arduino-ESP32 3.x · NECOMPILAT și NETESTAT pe placă · registre din TI SBAS444E',
+    '#include <Wire.h>',
+    '',
+    'const uint8_t  ADS_ADDR = 0x48;              // ADDR la GND (L08)',
+    'const uint8_t  REG_CONV = 0x00, REG_CFG = 0x01;',
+    'const uint16_t CFG      = 0x' + cfg.toString(16).toUpperCase() + ';            // OS=1, AIN0/GND, ±' + fsr.toFixed(3) + ' V, single-shot, 128 SPS',
+    'const float    LSB_V    = ' + (fsr / 32768).toPrecision(6) + ';       // FSR / 32768',
+    'const float    R1_K = ' + P.R1 + ', R2_K = ' + R2K + ';      // kΩ – puneți valorile MĂSURATE, nu cele nominale',
+    'const float    K_DIV    = R2_K / (R1_K + R2_K); // ' + k.toFixed(6),
+    'const int      M        = ' + P.M + ';                 // eșantioane în medie',
+    'const int      ZECIMALE = ' + P.d + ';                  // în mesaj',
+    '',
+    'void writeCfg(uint16_t v) { Wire.beginTransmission(ADS_ADDR); Wire.write(REG_CFG); Wire.write(v >> 8); Wire.write(v & 0xFF); Wire.endTransmission(); }',
+    'int16_t readConv() {',
+    '  Wire.beginTransmission(ADS_ADDR); Wire.write(REG_CONV); Wire.endTransmission();',
+    '  Wire.requestFrom(ADS_ADDR, (uint8_t)2);',
+    '  uint8_t hi = Wire.read(), lo = Wire.read();',
+    '  return (int16_t)((hi << 8) | lo);',
+    '}',
+    '',
+    'void setup() {',
+    '  Serial.begin(115200);',
+    '  Wire.begin(21, 22);                     // SDA, SCL – verificați placa',
+    '  Wire.setClock(400000);',
+    '}',
+    '',
+    'void loop() {',
+    '  double s = 0, s2 = 0;',
+    '  for (int i = 0; i < M; i++) {',
+    '    writeCfg(CFG);                        // pornește o conversie',
+    '    delayMicroseconds(1000000 / 128 + 200);',
+    '    double x = readConv() * LSB_V;        // tensiunea la AIN0',
+    '    s += x; s2 += x * x;',
+    '  }',
+    '  double xm = s / M;',
+    '  double sx = M > 1 ? sqrt((s2 - M * xm * xm) / (M - 1)) : 0;   // tip A, la AIN0',
+    '  double U  = xm / K_DIV;',
+    '  // JSON: U cu ZECIMALE zecimale; s_U = abaterea standard a unui eșantion raportată la U',
+    '  Serial.printf("{\\"N\\":' + V.N + ',\\"U\\":%.*f,\\"s_U_mV\\":%.3f,\\"M\\":%d}\\n", ZECIMALE, U, 1000 * sx / K_DIV, M);',
+    '  delay(1000);',
+    '}'
+  ].join('\n');
+}
+
+// ---------- fișa ----------
+let cases = [];
+function addCase(exp, res) { cases.push({ ora: new Date().toLocaleTimeString('ro-RO'), exp, res }); renderCases(); saveLocal(); }
+function renderCases() { $('caseRows').innerHTML = cases.map((c) => '<tr><td>' + esc(c.ora) + '</td><td>' + esc(c.exp) + '</td><td>' + esc(c.res) + '</td></tr>').join('') || '<tr><td colspan="3" class="muted">Niciun caz notat încă.</td></tr>'; }
+const SHEET_FIELDS = ['fName', 'fGroup', 'fR1', 'fK', 'fX', 'fLsbU', 'fUdiv', 'fUgain', 'fUdrift', 'fUoff', 'fUinl', 'fUq', 'fUzg', 'fUtx', 'fUc', 'fUe', 'fRel', 'fDom', 'fT', 'fM', 'fD', 'fCal', 'fRel2', 'fWhy', 'fDa', 'fDb', 'fDres', 'fUdmm', 'fUnode', 'fDelta', 'fLim', 'fComp', 'fConc'];
+function sheetData() { const o = {}; SHEET_FIELDS.forEach((k) => { o[k] = $(k).value; }); return o; }
+function checkSheet() {
+  const d = sheetData(), rows = [], rel = (a, b, r, mn) => Number.isFinite(a) && Math.abs(a - b) <= Math.max(mn || 0, Math.abs(b) * r);
+  const R1 = num(d.fR1), okR1 = R1 > 0;
+  const kit = okR1 ? budget(kitParams(R1)) : null;
+  rows.push(['R1 în E24, fără saturare', okR1 && E24.some((e) => [1, 10, 100].some((m) => Math.abs(e * m - R1) < 1e-6)) && kit.x <= 0.9 * kit.fsr + 1e-9, 'x ≤ 0,9·FSR (Experiment 1)']);
+  if (kit) {
+    rows.push(['k', rel(num(d.fK), kit.k, 0.001), 'R2/(R1+R2)']);
+    rows.push(['x la AIN0', rel(num(d.fX), kit.x, 0.002), 'U·k']);
+    rows.push(['LSB raportat la U', rel(num(d.fLsbU), kit.lsb / kit.k * 1e6, 0.01), '62,5 µV / k']);
+    [['fUdiv', 'div', 'U(1−k)√2·t/√3'], ['fUgain', 'gain', '0,15 %·U/√3'], ['fUdrift', 'drift', '40 ppm/°C·ΔT·U/√3'], ['fUoff', 'off', '3 LSB/√3/k'], ['fUinl', 'inl', '1 LSB/√3/k'], ['fUq', 'q', 'LSB/√12/k'], ['fUzg', 'zg', 'LSB/√16/k'], ['fUtx', 'tx', '0,01 V/√12']].forEach(([f, k, h]) => rows.push(['u – ' + NAMES[k], rel(num(d[f]), kit.it[k] * 1000, 0.02, 0.002), h]));
+    rows.push(['u_c', rel(num(d.fUc), kit.uc * 1000, 0.02), '√(Σu²)']);
+    rows.push(['U (k = 2)', rel(num(d.fUe), kit.Ue * 1000, 0.02), '2·u_c']);
+    rows.push(['U relativ', rel(num(d.fRel), kit.rel, 0.02), 'U/U_nominal·100']);
+    const dom = Object.keys(kit.it).sort((a, b) => kit.it[b] - kit.it[a])[0];
+    rows.push(['Componenta dominantă', d.fDom === dom, 'cea mai mare u_i']);
+    const opt = { U: V.U, R1, t: Number(d.fT), fsrI: FSR_KIT, M: Number(d.fM), d: Number(d.fD), dT: V.dT, cal: Number(d.fCal), da: num(d.fDa), db: num(d.fDb), dres: num(d.fDres) };
+    const optOk = d.fT && d.fM && d.fD && d.fCal !== '' && (opt.cal === 0 || (opt.da >= 0 && opt.db >= 0 && opt.dres > 0));
+    const ob = optOk ? budget(opt) : null;
+    rows.push(['Optimizare: U relativ calculat', !!ob && rel(num(d.fRel2), ob.rel, 0.02), 'bugetul configurației alese']);
+    rows.push(['Optimizare: respectă cerința', !!ob && ob.rel <= V.req, '≤ ' + fmt(V.req, 1) + ' %']);
+    rows.push(['Optimizare: justificare', d.fWhy.trim().length >= 15, 'costul schimbării']);
+    const ud = num(d.fUdmm), un = num(d.fUnode), da = num(d.fDa), db = num(d.fDb), dr = num(d.fDres);
+    if (ob && Number.isFinite(ud) && Number.isFinite(un) && da >= 0 && db >= 0 && dr > 0) {
+      const Ud = 2 * (da / 100 * Math.abs(ud) + db * dr) / S3, lim = Math.hypot(Ud, ob.Ue), dd = Math.abs(ud - un);
+      rows.push(['|Δ|', rel(num(d.fDelta), dd * 1000, 0.02, 0.05), '|U_DMM − U_nod|']);
+      rows.push(['Limita de compatibilitate', rel(num(d.fLim), lim * 1000, 0.02), '√(U_nod² + U_DMM²), U_nod din optimizare']);
+      rows.push(['Concluzia compatibilității', d.fComp === (dd <= lim ? '1' : '0'), '|Δ| ≤ limită']);
+    } else rows.push(['Validarea pe placă', false, 'completați multimetrul, citirile și optimizarea']);
+  }
+  rows.push(['Concluzii', d.fConc.trim().split(/[.!?]+/).filter((x) => x.trim().length > 3).length >= 3, 'minimum trei propoziții']);
+  const good = rows.filter((r) => r[1]).length;
+  $('sheetStatus').className = 'verdict ' + (good === rows.length ? 'ok' : 'warn');
+  $('sheetStatus').innerHTML = '<b>' + good + ' din ' + rows.length + ' puncte verificate corect.</b> Verificarea este orientativă și nu este notă.<div class="scroll"><table style="margin-top:8px"><tbody>' +
+    rows.map((r) => '<tr><td>' + esc(r[0]) + '</td><td class="check ' + (r[1] ? 'ok' : 'bad') + '">' + (r[1] ? '✓' : '✗') + '</td><td class="muted">' + esc(r[2]) + '</td></tr>').join('') + '</tbody></table></div>';
+}
+function stamp() { return new Date().toISOString().slice(0, 19).replace('T', ' '); }
+function fileBase() { return CODE.replace('-', '_') + '_N' + String(V.N).padStart(2, '0') + '_fisa'; }
+function toCSV(rows) { return '﻿' + rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n'); }
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function exportCSV() {
+  const d = sheetData(), base = [CODE, VERSION, V.N, stamp()], rows = [['CODE', 'VERSION', 'N', 'data_ora', 'marime', 'valoare', 'unitate']];
+  [['R1', d.fR1, 'kOhm'], ['k', d.fK, '-'], ['x', d.fX, 'V'], ['LSB_U', d.fLsbU, 'uV'], ['u_div', d.fUdiv, 'mV'], ['u_castig', d.fUgain, 'mV'], ['u_deriva', d.fUdrift, 'mV'], ['u_offset', d.fUoff, 'mV'], ['u_INL', d.fUinl, 'mV'], ['u_cuantizare', d.fUq, 'mV'], ['u_zgomot', d.fUzg, 'mV'], ['u_mesaj', d.fUtx, 'mV'], ['u_c', d.fUc, 'mV'], ['U_k2', d.fUe, 'mV'], ['U_rel', d.fRel, '%'], ['dominanta', d.fDom, '-'], ['opt_toleranta', d.fT, '-'], ['opt_M', d.fM, '-'], ['opt_zecimale', d.fD, '-'], ['opt_calibrare', d.fCal, '-'], ['opt_U_rel', d.fRel2, '%'], ['U_DMM', d.fUdmm, 'V'], ['U_nod', d.fUnode, 'V'], ['delta', d.fDelta, 'mV'], ['limita', d.fLim, 'mV'], ['compatibile', d.fComp, '-']].forEach((r) => rows.push(base.concat(r)));
+  cases.forEach((c) => rows.push(base.concat(['caz ' + c.exp, c.res, c.ora])));
+  if (msgs.length) msgs.forEach((m, i) => rows.push(base.concat(['sim_mesaj_' + (i + 1), String(m), 'V'])));
+  download(fileBase() + '.csv', toCSV(rows), 'text/csv;charset=utf-8');
+}
+function exportJSON() { download(fileBase() + '.json', JSON.stringify({ code: CODE, version: VERSION, N: V.N, variantCode: V.vcode, saved: stamp(), sheet: sheetData(), cases }, null, 2), 'application/json'); }
+function importJSON(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const o = JSON.parse(r.result);
+      if (o.code !== CODE) throw new Error('fișierul nu este o fișă ' + CODE);
+      if (!validN(o.N) || typeof o.sheet !== 'object' || !o.sheet || !Array.isArray(o.cases)) throw new Error('structură incompletă');
+      $('nInput').value = o.N; applyVariant(o.N, false);
+      SHEET_FIELDS.forEach((k) => { if (typeof o.sheet[k] === 'string') $(k).value = o.sheet[k]; });
+      cases = o.cases.filter((c) => c && typeof c.exp === 'string' && typeof c.res === 'string').map((c) => ({ ora: String(c.ora || ''), exp: c.exp, res: c.res }));
+      renderCases(); saveLocal(); status('sheetStatus', 'Fișa N = ' + o.N + ' a fost încărcată.', 'ok');
+    } catch (e) { status('sheetStatus', 'Nu am putut încărca fișierul: ' + esc(e.message), 'bad'); }
+  };
+  r.readAsText(file);
+}
+function storeKey() { return CODE + '-fisa'; }
+function saveLocal() { try { localStorage.setItem(storeKey(), JSON.stringify({ N: V.N, sheet: sheetData(), cases })); } catch (e) { /* stocare indisponibilă */ } }
+function restoreLocal() { try { const o = JSON.parse(localStorage.getItem(storeKey()) || 'null'); return o && validN(o.N) ? o : null; } catch (e) { return null; } }
+
+function setKit() { $('selTol').value = '0.01'; $('selM').value = '16'; $('selD').value = '2'; $('selCal').value = '0'; $('inDT').value = V.dT; updE2(); }
+function applyVariant(N, restoreSheet) {
+  if (!validN(N)) { status('nStatus', 'N trebuie să fie un număr întreg între ' + N_MIN + ' și ' + N_MAX + '.', 'bad'); return; }
+  V = variant(N); P.U = V.U;
+  $('vCode').textContent = V.vcode; $('fCode').textContent = V.vcode;
+  $('vData').innerHTML = 'U = <b>' + fmt(V.U, 1) + ' V</b> (sursa de laborator) · R2 = 10 kΩ · ADS1115 ±2,048 V, 128 SPS · ΔT = <b>' + V.dT + ' °C</b> față de 25 °C · cerință: <b>U (k = 2) ≤ ' + fmt(V.req, 1) + ' %</b> din valoarea măsurată<br><span class="muted">Reguli: U = 3 + 0,5·((7·N) mod 19) V; cerința 0,5 / 0,3 / 0,4 / 0,3 % pentru N mod 4 = 0…3; ΔT = 5 + 5·(N mod 4) °C.</span>';
+  $('svgU').textContent = fmt(V.U, 1) + ' V';
+  status('nStatus', 'Varianta N = ' + N + ' este activă.', '');
+  $('inR1').value = V.R1; $('selFsr1').value = FSR_KIT; $('inDT').value = V.dT;
+  $('selTol').value = '0.01'; $('selM').value = '16'; $('selD').value = '2'; $('selCal').value = '0';
+  $('inUdmm').value = ''; $('inUnode').value = ''; mcErr = null; $('m3mc').textContent = '—'; status('v3', '', '');
+  updE1(); newBoard();
+  if (restoreSheet) {
+    const o = restoreLocal();
+    if (o && o.N === N) { SHEET_FIELDS.forEach((k) => { if (o.sheet && typeof o.sheet[k] === 'string') $(k).value = o.sheet[k]; }); cases = Array.isArray(o.cases) ? o.cases : []; }
+    else { SHEET_FIELDS.forEach((k) => { if (k !== 'fName' && k !== 'fGroup') $(k).value = ''; }); cases = []; }
+    renderCases();
+  }
+  saveLocal(); redrawAll();
+}
+function redrawAll() { if (!V) return; updE1(); drawE3(); drawMC(); }
+
+// ---------- evenimente ----------
+document.querySelectorAll('[role=tab]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[role=tab]').forEach((x) => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.id === 'tab-' + b.dataset.tab));
+  redrawAll();
+}));
+document.querySelectorAll('.expbtn').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.expbtn').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  document.querySelectorAll('.exp').forEach((e) => e.classList.toggle('active', e.id === 'exp' + b.dataset.exp));
+  redrawAll();
+}));
+$('selFsr1').innerHTML = FSR.map((f, i) => '<option value="' + i + '">±' + fmt(f, 3) + ' V</option>').join('');
+$('inDa').value = '0,5'; $('inDb').value = '2'; $('inDres').value = '0,01';
+$('btnApply').addEventListener('click', () => applyVariant(Number($('nInput').value), true));
+$('btnExample').addEventListener('click', () => { $('nInput').value = N_EXEMPLU; applyVariant(N_EXEMPLU, true); });
+['inR1', 'selFsr1'].forEach((k) => $(k).addEventListener('input', updE1));
+$('btnR1Rec').addEventListener('click', () => { $('inR1').value = r1Rec(V.U, FSR[Number($('selFsr1').value)]); updE1(); });
+$('btnNote1').addEventListener('click', () => { const b = budget(P); addCase('1 · Divizor', 'R1 = ' + P.R1 + ' kΩ, k = ' + fmt(b.k, 5) + ', x = ' + fmt(b.x, 4) + ' V (' + fmt(b.x / b.fsr * 100, 1) + ' % din ±' + fmt(b.fsr, 3) + ' V)'); });
+['selTol', 'selM', 'selD', 'inDT', 'selCal', 'inDa', 'inDb', 'inDres'].forEach((k) => $(k).addEventListener('input', () => { updE2(); mcErr = null; $('m3mc').textContent = '—'; newBoard(); drawMC(); }));
+$('btnKit').addEventListener('click', setKit);
+$('btnNote2').addEventListener('click', () => { if (B) addCase('2 · Buget', 't = ' + fmt(P.t * 100, P.t < 0.01 ? 1 : 0) + ' %, M = ' + P.M + ', d = ' + P.d + ', calibrare ' + (P.cal ? 'da' : 'nu') + ' → u_c = ' + fmt(B.uc * 1000, 2) + ' mV, U = ' + fmt(B.Ue * 1000, 1) + ' mV (' + fmt(B.rel, 3) + ' %)'); });
+$('btnPlay3').addEventListener('click', () => { play3 = true; }); $('btnPause3').addEventListener('click', () => { play3 = false; });
+$('btnReset3').addEventListener('click', () => { play3 = false; resetSim(); });
+$('btnBoard').addEventListener('click', newBoard); $('btnMC').addEventListener('click', runMC);
+$('btnNote3').addEventListener('click', () => { addCase('3 · Simulare', 'mesaje ' + $('m3n').textContent + ', eroarea plăcii ' + $('m3e').textContent + ' mV, U = ' + $('m3U').textContent + ' mV, Monte Carlo ' + $('m3mc').textContent); });
+['inUdmm', 'inUnode'].forEach((k) => $(k).addEventListener('input', updE4));
+$('btnSim4').addEventListener('click', sim4);
+$('btnNote4').addEventListener('click', () => { addCase('4 · Validare', 'DMM ' + $('inUdmm').value + ' V, nod ' + $('inUnode').value + ' V, |Δ| = ' + $('m4d').textContent + ' mV, limită ' + $('m4l').textContent + ' mV'); });
+$('btnCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(sketch()).then(() => { $('copyStatus').textContent = 'Codul a fost copiat.'; }, () => { $('copyStatus').textContent = 'Copierea nu este permisă aici; folosiți „Descarcă .ino”.'; }); } catch (e) { $('copyStatus').textContent = 'Copierea nu este permisă aici; folosiți „Descarcă .ino”.'; } });
+$('btnIno').addEventListener('click', () => download(CODE.replace('-', '_') + '_N' + String(V.N).padStart(2, '0') + '.ino', sketch(), 'text/plain;charset=utf-8'));
+$('btnCheckSheet').addEventListener('click', checkSheet);
+$('btnExportJSON').addEventListener('click', exportJSON); $('btnExportCSV').addEventListener('click', exportCSV);
+$('fileImport').addEventListener('change', (e) => { if (e.target.files[0]) importJSON(e.target.files[0]); e.target.value = ''; });
+SHEET_FIELDS.forEach((k) => $(k).addEventListener('change', saveLocal));
+window.addEventListener('resize', redrawAll);
+$('verLabel').textContent = VERSION; $('verFoot').textContent = VERSION;
+(function start() {
+  const o = restoreLocal(); const N = o ? o.N : N_EXEMPLU; $('nInput').value = N; applyVariant(N, true);
+  play3 = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  requestAnimationFrame(loop);
+})();
+</script>
+<div id="licenta-cc-by-nc-nd" style="clear:both;margin:24px auto 12px;padding:8px 12px;max-width:1100px;font:12px/1.5 system-ui,Arial,sans-serif;color:#666;text-align:center;opacity:.9">© 2026 Florin-Ciprian Argatu · UPB · FIE · DMAECS · Licență <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" rel="license" style="color:inherit">CC BY-NC-ND 4.0</a> · Utilizare necomercială, fără versiuni modificate, cu citarea autorului.</div>
+</body>
+</html>
